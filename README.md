@@ -1,6 +1,6 @@
 # Projeto Automatizado de Antenas Fractais em Python e Ansys HFSS
 
-Este repositório contém o desenvolvimento do Trabalho de Conclusão de Curso (TCC) em Engenharia da Computação (IC-UFAL), dedicado à **modelagem e simulação automatizadas de antenas com geometria fractal** por meio de scripts em Python integrados ao simulador eletromagnético **Ansys HFSS**.
+Este repositório contém o desenvolvimento do Trabalho de Conclusão de Curso (TCC) em Engenharia de Computação (IC-UFAL), dedicado à **modelagem e simulação automatizadas de antenas com geometria fractal** por meio de scripts em Python integrados ao simulador eletromagnético **Ansys HFSS**.
 
 O objetivo é gerar a antena de forma paramétrica e reprodutível, sem desenhar nada manualmente na interface do simulador, e avaliá-la como tag RFID passiva na banda de 2,45 GHz. A validação é feita pela comparação com os resultados publicados por Yu e Cai (2015). O trabalho se limita à simulação: não foram fabricados protótipos nem realizadas medições.
 
@@ -87,7 +87,7 @@ O artigo não informa a altura da barra superior do laço. Neste trabalho ela oc
    python sierpinski/main_barra.py      # duas alturas da barra do laço em um único projeto
    ```
 
-   Nos três casos, o script pede o caminho do `ansysedt.exe`. Pressione ENTER para usar o caminho padrão (`C:\Program Files\AnsysEM\Ansys Student\v252\Win64\ansysedt.exe`). Com a opção `--gerar-apenas`, `main_ordens.py` e `main_barra.py` apenas geram o script interno, sem abrir o HFSS.
+   Nos três casos, o script pede o caminho do `ansysedt.exe`. Pressione ENTER para usar o caminho padrão (`C:\Program Files\AnsysEM\Ansys Student\v252\Win64\ansysedt.exe`). Com a opção `--gerar-apenas`, `main_ordens.py` e `main_barra.py` apenas geram o script interno, sem abrir o HFSS. O que precisa ser ajustado em outro computador e o significado de cada parâmetro estão em [Parâmetros para Replicar](#parâmetros-para-replicar).
 3. O script gera a geometria de forma paramétrica, cria o substrato, o plano de terra, o laço, as vias, a porta, a caixa de radiação (margem de $35\text{ mm}$, maior que $\lambda/4$) e as esferas de campo distante. Em seguida, configura o solver (convergência $\Delta S \le 0{,}01$, de 3 a 15 passes) e a varredura de $1{,}5$ a $4{,}0\text{ GHz}$, e salva o projeto `.aedt`.
 4. No HFSS, execute *Analyze All*. Os relatórios já estão configurados:
    - `Z_entrada`: $\text{Re}(Z)$ e $\text{Im}(Z)$;
@@ -107,6 +107,90 @@ O artigo não informa a altura da barra superior do laço. Neste trabalho ela oc
    ```bash
    python resultados/gerar_figuras_fractais.py
    ```
+
+---
+
+## Parâmetros para Replicar
+
+### Ajuste obrigatório: caminho do HFSS
+
+O único item que depende do computador é o caminho do executável do Ansys Electronics Desktop (`ansysedt.exe`). Ao ser executado, cada script pede esse caminho, e ENTER aceita o padrão:
+
+```text
+C:\Program Files\AnsysEM\Ansys Student\v252\Win64\ansysedt.exe
+```
+
+A pasta `v252` corresponde à versão 2025 R2 da edição Student. Em outra versão ou edição, os nomes das pastas mudam; confira onde o programa foi instalado. Para não digitar o caminho a cada execução, altere a variável `caminho_padrao`, perto do final de cada `main*.py`.
+
+Os arquivos gerados (script interno e projeto `.aedt`) são gravados na mesma pasta do script, `sierpinski/`, sem configuração adicional. Uma nova execução sobrescreve o projeto `.aedt` de mesmo nome.
+
+### Parâmetros do projeto
+
+Os parâmetros ficam no bloco `PARAMETROS DO PROJETO`, no início de cada `main*.py`. Cada script tem a sua própria cópia do bloco: alterar o `main.py` não altera as variantes. Os símbolos entre parênteses correspondem aos da tabela de parâmetros geométricos acima. Todas as posições em $Y$ são medidas a partir da borda inferior do substrato.
+
+**Elemento radiante (triângulo de Sierpinski)**
+
+| Variável | Significado | Valor usado |
+| :--- | :--- | :--- |
+| `L_TRI` | Altura do menor triângulo do fractal ($L$). O triângulo externo tem altura $4L$. | $4{,}8\text{ mm}$ |
+| `RATIO_R` | Razão $W/L$ ($R$). A meia-largura do menor triângulo é $W = R \times L$, e a base do triângulo externo é $8W$. O valor $0{,}577 \approx \tan 30^\circ$ torna os triângulos equiláteros. | $0{,}577$ |
+| `Y_APICE` | Posição em $Y$ do vértice inferior do triângulo. É calculada como `WL - 1.0`. | $4{,}0\text{ mm}$ |
+| `ORDEM_FRACTAL` | Número de iterações do fractal: 0 é o triângulo cheio, 1 tem um recorte e 2 tem quatro recortes. Existe no `main.py` e no `main_barra.py`. | $2$ |
+| `FATOR_RECORTE` | Escala dos triângulos recortados em torno do próprio centro. Com $1{,}0$, a geometria é a do artigo e os triângulos se tocam apenas nos vértices. Valores menores (por exemplo, $0{,}97$) encolhem os recortes e ligam os triângulos por faixas finas de metal; servem apenas como teste de diagnóstico. | $1{,}0$ |
+
+**Laço de casamento e porta**
+
+| Variável | Significado | Valor usado |
+| :--- | :--- | :--- |
+| `WL` | Altura da perna esquerda do laço ($WL$). | $5{,}0\text{ mm}$ |
+| `LW` | Largura da perna esquerda ($LW$). | $1{,}0\text{ mm}$ |
+| `L1` | Vão horizontal entre as duas pernas, que é também o comprimento da barra superior ($L_1$). | $5{,}2\text{ mm}$ |
+| `W1` | Espessura da barra superior do laço ($W_1$). A barra ocupa de `WL - W1` a `WL` em $Y$. | $1{,}0\text{ mm}$ |
+| `L2` | Altura total da perna direita ($L_2$). | $5{,}3\text{ mm}$ |
+| `W2` | Largura da perna direita ($W_2$). | $1{,}0\text{ mm}$ |
+| `Y_PORTA` | Comprimento do trecho inferior da perna direita, da base até o início do vão da porta. | $2{,}1\text{ mm}$ |
+| `GAP_PORTA` | Comprimento do vão na perna direita onde fica a porta concentrada, isto é, a posição do chip. | $1{,}5\text{ mm}$ |
+
+**Substrato, plano de terra e chip**
+
+| Variável | Significado | Valor usado |
+| :--- | :--- | :--- |
+| `W_SUB`, `L_SUB`, `H_SUB` | Largura ($X$), comprimento ($Y$) e espessura ($Z$) do substrato. | $23{,}2$; $24{,}9$; $1{,}0\text{ mm}$ |
+| `H_GND` | Altura, em $Y$, da faixa de plano de terra no verso da placa, junto à borda inferior. | $3{,}0\text{ mm}$ |
+| `Z_CHIP_R`, `Z_CHIP_X` | Parte real e parte imaginária da impedância do chip. Entram apenas no cálculo de $S_{11}^{\text{chip}}$ no pós-processamento; não alteram a geometria nem a simulação. Para outro chip, o laço precisa ser redimensionado. | $30$; $-200\,\Omega$ |
+
+**Simulação**
+
+| Variável | Significado | Valor usado |
+| :--- | :--- | :--- |
+| `MARGEM_AR` | Distância entre o substrato e as faces da caixa de radiação. Deve ficar acima de $\lambda/4$ na frequência de projeto ($30{,}6\text{ mm}$ em $2{,}45\text{ GHz}$). | $35{,}0\text{ mm}$ |
+
+**Variantes**
+
+| Variável | Significado | Valor usado |
+| :--- | :--- | :--- |
+| `ORDENS` (`main_ordens.py`) | Lista das ordens fractais a gerar; cada valor vira um design no mesmo projeto. | `[0, 1, 2]` |
+| `BARRAS_Y0` (`main_barra.py`) | Lista de posições em $Y$ da borda inferior da barra superior do laço; cada valor vira um design. Para incluir um ponto intermediário, acrescente, por exemplo, `4.15`. | `[WL - W1, L2 - W1]`, isto é, $4{,}0$ e $4{,}3\text{ mm}$ |
+
+### Valores fixos no script interno
+
+Algumas configurações não estão no bloco de parâmetros: estão escritas diretamente no texto do script interno que cada `main*.py` gera. Para alterá-las, procure o trecho indicado no `main*.py` desejado.
+
+| Configuração | Valor usado | Trecho a procurar |
+| :--- | :--- | :--- |
+| Frequência da malha adaptativa | $2{,}45\text{ GHz}$ | `"Frequency:=", "2.45GHz"` |
+| Critério de convergência | $\Delta S \le 0{,}01$ | `"MaxDeltaS:=", 0.01` |
+| Passes adaptativos | mínimo de 3 e máximo de 15, com 2 passes convergidos seguidos | `MinimumPasses`, `MaximumPasses`, `MinimumConvergedPasses` |
+| Varredura de frequência | $1{,}5$ a $4{,}0\text{ GHz}$, passo de $0{,}01\text{ GHz}$, interpolante | `"NAME:Sweep1"` |
+| Material do substrato | $\varepsilon_r = 3{,}6$, $\tan\delta = 0$ | `"permittivity:=", "3.6"` e `"dielectric_loss_tangent:=", "0"` |
+| Condutores | condutor elétrico perfeito (PEC), sem perdas | `AssignPerfectE` |
+| Frequência dos relatórios de ganho e diagramas | $2{,}45\text{ GHz}$ | `"Freq:=", ["2.45GHz"]` |
+
+Para trabalhar em outra frequência, não basta trocar esses valores: a geometria do triângulo e do laço precisa ser redimensionada, e a `MARGEM_AR` deve acompanhar $\lambda/4$.
+
+### Recomendação para testar variações
+
+Faça as alterações em uma cópia do script (por exemplo, `main_teste.py`) e mantenha o `main.py` original, que reproduz os resultados da monografia. Na cópia, troque também os nomes dos arquivos de saída (variáveis `caminho_script_hfss` e `caminho_projeto`); caso contrário, a cópia sobrescreve o `script_interno_hfss.py` e o `Antena_Fractal_SFMA_v2.aedt` originais.
 
 ---
 
